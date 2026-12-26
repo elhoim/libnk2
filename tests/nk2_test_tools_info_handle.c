@@ -22,6 +22,7 @@
 #include <common.h>
 #include <file_stream.h>
 #include <memory.h>
+#include <system_string.h>
 #include <types.h>
 
 #if defined( HAVE_STDLIB_H ) || defined( WINAPI )
@@ -34,6 +35,7 @@
 #include "nk2_test_unused.h"
 
 #include "../nk2tools/info_handle.h"
+#include "../nk2tools/nk2input.h"
 
 /* Tests the info_handle_initialize function
  * Returns 1 if successful or 0 if not
@@ -268,6 +270,701 @@ on_error:
 	return( 0 );
 }
 
+/* Tests the nk2input_determine_ascii_codepage function
+ * Returns 1 if successful or 0 if not
+ */
+int nk2_test_nk2input_determine_ascii_codepage(
+     void )
+{
+	int ascii_codepage         = 0;
+	libcerror_error_t *error   = NULL;
+	int result                 = 0;
+
+	/* Test error cases
+	 */
+	result = nk2input_determine_ascii_codepage(
+	          NULL,
+	          &ascii_codepage,
+	          &error );
+
+	NK2_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	NK2_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = nk2input_determine_ascii_codepage(
+	          _SYSTEM_STRING( "ascii" ),
+	          NULL,
+	          &error );
+
+	NK2_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	NK2_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Test regular cases
+	 */
+	result = nk2input_determine_ascii_codepage(
+	          _SYSTEM_STRING( "ascii" ),
+	          &ascii_codepage,
+	          &error );
+
+	NK2_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	NK2_TEST_ASSERT_EQUAL_INT(
+	 "ascii_codepage",
+	 ascii_codepage,
+	 LIBNK2_CODEPAGE_ASCII );
+
+	NK2_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = nk2input_determine_ascii_codepage(
+	          _SYSTEM_STRING( "windows-874" ),
+	          &ascii_codepage,
+	          &error );
+
+	NK2_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	NK2_TEST_ASSERT_EQUAL_INT(
+	 "ascii_codepage",
+	 ascii_codepage,
+	 LIBNK2_CODEPAGE_WINDOWS_874 );
+
+	NK2_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = nk2input_determine_ascii_codepage(
+	          _SYSTEM_STRING( "windows_874" ),
+	          &ascii_codepage,
+	          &error );
+
+	NK2_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	NK2_TEST_ASSERT_EQUAL_INT(
+	 "ascii_codepage",
+	 ascii_codepage,
+	 LIBNK2_CODEPAGE_WINDOWS_874 );
+
+	NK2_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = nk2input_determine_ascii_codepage(
+	          _SYSTEM_STRING( "windows-1252" ),
+	          &ascii_codepage,
+	          &error );
+
+	NK2_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	NK2_TEST_ASSERT_EQUAL_INT(
+	 "ascii_codepage",
+	 ascii_codepage,
+	 LIBNK2_CODEPAGE_WINDOWS_1252 );
+
+	NK2_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = nk2input_determine_ascii_codepage(
+	          _SYSTEM_STRING( "windows_1252" ),
+	          &ascii_codepage,
+	          &error );
+
+	NK2_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	NK2_TEST_ASSERT_EQUAL_INT(
+	 "ascii_codepage",
+	 ascii_codepage,
+	 LIBNK2_CODEPAGE_WINDOWS_1252 );
+
+	NK2_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+#if defined( HAVE_ISO_CODEPAGES )
+
+	result = nk2input_determine_ascii_codepage(
+	          _SYSTEM_STRING( "iso-8859-1" ),
+	          &ascii_codepage,
+	          &error );
+
+	NK2_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	NK2_TEST_ASSERT_EQUAL_INT(
+	 "ascii_codepage",
+	 ascii_codepage,
+	 LIBNK2_CODEPAGE_ISO_8859_1 );
+
+	NK2_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+#endif /* defined( HAVE_ISO_CODEPAGES ) */
+
+	/* Test unsupported value
+	 */
+	result = nk2input_determine_ascii_codepage(
+	          _SYSTEM_STRING( "unsupported" ),
+	          &ascii_codepage,
+	          &error );
+
+	NK2_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	NK2_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	return( 0 );
+}
+
+/* Tests the info_handle_signal_abort function
+ * Returns 1 if successful or 0 if not
+ */
+int nk2_test_tools_info_handle_signal_abort(
+     void )
+{
+	info_handle_t *info_handle = NULL;
+	libcerror_error_t *error   = NULL;
+	libnk2_file_t *input       = NULL;
+	int result                 = 0;
+
+	/* Test error cases
+	 */
+	result = info_handle_signal_abort(
+	          NULL,
+	          &error );
+
+	NK2_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	NK2_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = info_handle_initialize(
+	          &info_handle,
+	          &error );
+
+	NK2_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	NK2_TEST_ASSERT_IS_NOT_NULL(
+	 "info_handle",
+	 info_handle );
+
+	NK2_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test regular case: input file without an opened file IO handle
+	 */
+	result = info_handle_signal_abort(
+	          info_handle,
+	          &error );
+
+	NK2_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	NK2_TEST_ASSERT_EQUAL_INT(
+	 "abort",
+	 info_handle->abort,
+	 1 );
+
+	NK2_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test regular case: no input file set
+	 */
+	input = info_handle->input;
+	info_handle->input = NULL;
+
+	result = info_handle_signal_abort(
+	          info_handle,
+	          &error );
+
+	info_handle->input = input;
+
+	NK2_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	NK2_TEST_ASSERT_EQUAL_INT(
+	 "abort",
+	 info_handle->abort,
+	 1 );
+
+	NK2_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Clean up
+	 */
+	result = info_handle_free(
+	          &info_handle,
+	          &error );
+
+	NK2_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	NK2_TEST_ASSERT_IS_NULL(
+	 "info_handle",
+	 info_handle );
+
+	NK2_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( info_handle != NULL )
+	{
+		info_handle_free(
+		 &info_handle,
+		 NULL );
+	}
+	return( 0 );
+}
+
+/* Tests the info_handle_set_ascii_codepage function
+ * Returns 1 if successful or 0 if not
+ */
+int nk2_test_tools_info_handle_set_ascii_codepage(
+     void )
+{
+	info_handle_t *info_handle = NULL;
+	libcerror_error_t *error   = NULL;
+	int result                 = 0;
+
+	/* Test error cases
+	 */
+	result = info_handle_set_ascii_codepage(
+	          NULL,
+	          _SYSTEM_STRING( "ascii" ),
+	          &error );
+
+	NK2_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	NK2_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = info_handle_initialize(
+	          &info_handle,
+	          &error );
+
+	NK2_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	NK2_TEST_ASSERT_IS_NOT_NULL(
+	 "info_handle",
+	 info_handle );
+
+	NK2_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test regular case
+	 */
+	result = info_handle_set_ascii_codepage(
+	          info_handle,
+	          _SYSTEM_STRING( "ascii" ),
+	          &error );
+
+	NK2_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	NK2_TEST_ASSERT_EQUAL_INT(
+	 "ascii_codepage",
+	 info_handle->ascii_codepage,
+	 LIBNK2_CODEPAGE_ASCII );
+
+	NK2_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test case with an unsupported codepage string
+	 */
+	result = info_handle_set_ascii_codepage(
+	          info_handle,
+	          _SYSTEM_STRING( "unsupported" ),
+	          &error );
+
+	NK2_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	NK2_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Clean up
+	 */
+	result = info_handle_free(
+	          &info_handle,
+	          &error );
+
+	NK2_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	NK2_TEST_ASSERT_IS_NULL(
+	 "info_handle",
+	 info_handle );
+
+	NK2_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( info_handle != NULL )
+	{
+		info_handle_free(
+		 &info_handle,
+		 NULL );
+	}
+	return( 0 );
+}
+
+/* Tests the info_handle_open and info_handle_close functions
+ * Returns 1 if successful or 0 if not
+ */
+int nk2_test_tools_info_handle_open_close(
+     void )
+{
+	info_handle_t *info_handle = NULL;
+	libcerror_error_t *error   = NULL;
+	int result                 = 0;
+
+	/* Test error cases
+	 */
+	result = info_handle_open(
+	          NULL,
+	          _SYSTEM_STRING( "nonexistent" ),
+	          &error );
+
+	NK2_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	NK2_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = info_handle_close(
+	          NULL,
+	          &error );
+
+	NK2_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	NK2_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = info_handle_initialize(
+	          &info_handle,
+	          &error );
+
+	NK2_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	NK2_TEST_ASSERT_IS_NOT_NULL(
+	 "info_handle",
+	 info_handle );
+
+	NK2_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test error case: open a file that does not exist
+	 */
+	result = info_handle_open(
+	          info_handle,
+	          _SYSTEM_STRING( "nonexistent" ),
+	          &error );
+
+	NK2_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	NK2_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Test error case: close a file that was not opened
+	 */
+	result = info_handle_close(
+	          info_handle,
+	          &error );
+
+	NK2_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	NK2_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Clean up
+	 */
+	result = info_handle_free(
+	          &info_handle,
+	          &error );
+
+	NK2_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	NK2_TEST_ASSERT_IS_NULL(
+	 "info_handle",
+	 info_handle );
+
+	NK2_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( info_handle != NULL )
+	{
+		info_handle_free(
+		 &info_handle,
+		 NULL );
+	}
+	return( 0 );
+}
+
+/* Tests the info_handle_file_fprint function
+ * Returns 1 if successful or 0 if not
+ */
+int nk2_test_tools_info_handle_file_fprint(
+     void )
+{
+	FILE *notify_stream             = NULL;
+	info_handle_t *info_handle      = NULL;
+	libcerror_error_t *error        = NULL;
+	int result                      = 0;
+
+	/* Test error cases
+	 */
+	result = info_handle_file_fprint(
+	          NULL,
+	          &error );
+
+	NK2_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	NK2_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = info_handle_initialize(
+	          &info_handle,
+	          &error );
+
+	NK2_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	NK2_TEST_ASSERT_IS_NOT_NULL(
+	 "info_handle",
+	 info_handle );
+
+	NK2_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Redirect the notification output stream to prevent test output
+	 */
+	notify_stream = tmpfile();
+
+	if( notify_stream == NULL )
+	{
+		goto on_error;
+	}
+	info_handle->notify_stream = notify_stream;
+
+	/* Test error case: input file without an opened file IO handle
+	 */
+	result = info_handle_file_fprint(
+	          info_handle,
+	          &error );
+
+	NK2_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	NK2_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Clean up
+	 */
+	if( fclose( notify_stream ) != 0 )
+	{
+		goto on_error;
+	}
+	notify_stream = NULL;
+
+	result = info_handle_free(
+	          &info_handle,
+	          &error );
+
+	NK2_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	NK2_TEST_ASSERT_IS_NULL(
+	 "info_handle",
+	 info_handle );
+
+	NK2_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( notify_stream != NULL )
+	{
+		fclose(
+		 notify_stream );
+	}
+	if( info_handle != NULL )
+	{
+		info_handle_free(
+		 &info_handle,
+		 NULL );
+	}
+	return( 0 );
+}
+
 /* The main program
  */
 #if defined( HAVE_WIDE_SYSTEM_CHARACTER )
@@ -290,6 +987,26 @@ int main(
 	NK2_TEST_RUN(
 	 "info_handle_free",
 	 nk2_test_tools_info_handle_free );
+
+	NK2_TEST_RUN(
+	 "nk2input_determine_ascii_codepage",
+	 nk2_test_nk2input_determine_ascii_codepage );
+
+	NK2_TEST_RUN(
+	 "info_handle_signal_abort",
+	 nk2_test_tools_info_handle_signal_abort );
+
+	NK2_TEST_RUN(
+	 "info_handle_set_ascii_codepage",
+	 nk2_test_tools_info_handle_set_ascii_codepage );
+
+	NK2_TEST_RUN(
+	 "info_handle_open_close",
+	 nk2_test_tools_info_handle_open_close );
+
+	NK2_TEST_RUN(
+	 "info_handle_file_fprint",
+	 nk2_test_tools_info_handle_file_fprint );
 
 	return( EXIT_SUCCESS );
 

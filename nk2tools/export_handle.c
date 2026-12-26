@@ -279,7 +279,7 @@ int export_handle_set_target_path(
 
 #if defined( WINAPI )
 	system_character_t *full_target_path = NULL;
-        size_t full_target_path_size         = 0;
+	size_t full_target_path_size         = 0;
 	int result                           = 0;
 #endif
 
@@ -320,20 +320,20 @@ int export_handle_set_target_path(
 #if defined( HAVE_WIDE_SYSTEM_CHARACTER )
 	result = libcpath_path_get_full_path_wide(
 	          target_path,
-                  target_path_length,
-                  &full_target_path,
-                  &full_target_path_size,
-                  error );
+	          target_path_length,
+	          &full_target_path,
+	          &full_target_path_size,
+	          error );
 #else
 	result = libcpath_path_get_full_path(
 	          target_path,
-                  target_path_length,
-                  &full_target_path,
-                  &full_target_path_size,
-                  error );
+	          target_path_length,
+	          &full_target_path,
+	          &full_target_path_size,
+	          error );
 #endif
-        if( result == -1 )
-        {
+	if( result == -1 )
+	{
 		libcerror_error_set(
 		 error,
 		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
@@ -342,12 +342,12 @@ int export_handle_set_target_path(
 		 function );
 
 		goto on_error;
-        }
-        else if( result != 0 )
-        {
-                target_path        = full_target_path;
-                target_path_length = full_target_path_size - 1;
-        }
+	}
+	else if( result != 0 )
+	{
+		target_path        = full_target_path;
+		target_path_length = full_target_path_size - 1;
+	}
 #endif
 	if( target_path_length > 0 )
 	{
@@ -1325,8 +1325,8 @@ int export_handle_export_item_values(
 	          export_handle,
 	          export_path,
 	          export_path_length,
-                  item_values_filename,
-                  item_values_filename_length,
+	          item_values_filename,
+	          item_values_filename_length,
 	          &item_file,
 	          error );
 

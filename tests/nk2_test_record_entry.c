@@ -1837,10 +1837,7 @@ int nk2_test_record_entry_get_data(
 
 	( (libnk2_internal_record_entry_t *) record_entry )->value_data = ( (libnk2_internal_record_entry_t *) record_entry )->value_data_array;
 
-#if defined( TODO )
-/* TODO fix failing test */
-
-#if defined( HAVE_NK2_TEST_MEMORY )
+#if defined( HAVE_NK2_TEST_MEMORY ) && defined( OPTIMIZATION_DISABLED )
 
 	/* Test libnk2_record_entry_get_data with memcpy failing
 	 */
@@ -1870,8 +1867,7 @@ int nk2_test_record_entry_get_data(
 		libcerror_error_free(
 		 &error );
 	}
-#endif /* defined( HAVE_NK2_TEST_MEMORY ) */
-#endif
+#endif /* defined( HAVE_NK2_TEST_MEMORY ) && defined( OPTIMIZATION_DISABLED ) */
 
 	/* Clean up
 	 */

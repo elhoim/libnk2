@@ -24,7 +24,7 @@
 
 #include <libnk2/types.h>
 
-#ifdef __cplusplus
+#if defined( __cplusplus )
 extern "C" {
 #endif
 
@@ -359,7 +359,7 @@ enum LIBNK2_ENTRY_TYPES
 #define LIBNK2_ENTRY_TYPE_AMOUNT_OF_UNREAD_CONTENT_ITEMS	LIBNK2_ENTRY_TYPE_NUMBER_OF_UNREAD_CONTENT_ITEMS
 #define LIBNK2_ENTRY_TYPE_AMOUNT_OF_ASSOCIATED_CONTENT		LIBNK2_ENTRY_TYPE_NUMBER_OF_ASSOCIATED_CONTENT
 
-#ifdef __cplusplus
+#if defined( __cplusplus )
 }
 #endif
 

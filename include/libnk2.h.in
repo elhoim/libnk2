@@ -320,15 +320,6 @@ int libnk2_item_free(
      libnk2_item_t **item,
      libnk2_error_t **error );
 
-/* Retrieves the identifier of a specific entry
- * Returns 1 if successful, 0 if the item does not contain such value or -1 on error
- */
-LIBNK2_EXTERN \
-int libnk2_item_get_identifier(
-     libnk2_item_t *item,
-     uint32_t *identifier,
-     libnk2_error_t **error );
-
 /* Retrieves the number of entries
  * All sets in an item contain the same number of entries
  * Returns 1 if successful or -1 on error

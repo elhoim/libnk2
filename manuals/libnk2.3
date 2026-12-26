@@ -1,4 +1,4 @@
-.Dd June 25, 2026
+.Dd December 26, 2026
 .Dt LIBNK2 3
 .Os
 .Sh NAME
@@ -238,14 +238,6 @@ Item functions
 .fi
 .nf
 .Ft int
-.Fo libnk2_item_get_identifier
-.Fa "libnk2_item_t *item"
-.Fa "uint32_t *identifier"
-.Fa "libnk2_error_t **error"
-.Fc
-.fi
-.nf
-.Ft int
 .Fo libnk2_item_get_number_of_entries
 .Fa "libnk2_item_t *item"
 .Fa "int *number_of_entries"
@@ -445,7 +437,7 @@ To compile libnk2 with wide character support use:
 .Ar UNICODE
  during compilation.
 .sp
-.Ar LIBNK2_WIDE_CHARACTER_TYPE
+.Ar LIBNK2_HAVE_WIDE_CHARACTER_TYPE
  in libnk2/features.h can be used to determine if libnk2 was compiled with \
 wide character support.
 .Sh SEE ALSO

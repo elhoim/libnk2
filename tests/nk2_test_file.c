@@ -943,13 +943,13 @@ int nk2_test_file_open_file_io_handle(
 	 result,
 	 1 );
 
-        NK2_TEST_ASSERT_IS_NOT_NULL(
-         "file_io_handle",
-         file_io_handle );
+	NK2_TEST_ASSERT_IS_NOT_NULL(
+	 "file_io_handle",
+	 file_io_handle );
 
-        NK2_TEST_ASSERT_IS_NULL(
-         "error",
-         error );
+	NK2_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
 
 	string_length = system_string_length(
 	                 source );
@@ -972,9 +972,9 @@ int nk2_test_file_open_file_io_handle(
 	 result,
 	 1 );
 
-        NK2_TEST_ASSERT_IS_NULL(
-         "error",
-         error );
+	NK2_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
 
 	result = libnk2_file_initialize(
 	          &file,

@@ -32,6 +32,7 @@
 #include "nk2tools_libfvalue.h"
 #include "nk2tools_libfwnt.h"
 #include "nk2tools_libnk2.h"
+#include "nk2tools_libuna.h"
 #include "nk2tools_output.h"
 
 /* Initializes output settings
@@ -91,7 +92,6 @@ int nk2tools_output_initialize(
 
 	return( 1 );
 }
-#include "nk2tools_libuna.h"
 
 /* Prints the copyright information
  */
@@ -132,10 +132,10 @@ void nk2tools_output_version_fprint(
 	{
 		return;
 	}
-        fprintf(
+	fprintf(
 	 stream,
 	 "%s %s\n\n",
-         program,
+	 program,
 	 LIBNK2_VERSION_STRING );
 }
 
@@ -153,10 +153,10 @@ void nk2tools_output_version_detailed_fprint(
 	{
 		return;
 	}
-        fprintf(
+	fprintf(
 	 stream,
 	 "%s %s (libnk2 %s",
-         program,
+	 program,
 	 LIBNK2_VERSION_STRING,
 	 LIBNK2_VERSION_STRING );
 
@@ -195,7 +195,7 @@ void nk2tools_output_version_detailed_fprint(
 	 ", libfmapi %s",
 	 LIBFMAPI_VERSION_STRING );
 
-        fprintf(
+	fprintf(
 	 stream,
 	 ")\n\n" );
 }
