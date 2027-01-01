@@ -59,6 +59,16 @@ extern int nk2_test_memset_attempts_before_fail;
 
 extern int nk2_test_realloc_attempts_before_fail;
 
+extern int nk2_test_write_attempts_before_fail;
+
+extern int nk2_test_close_attempts_before_fail;
+
+extern int nk2_test_fclose_attempts_before_fail;
+
+extern int nk2_test_setvbuf_attempts_before_fail;
+
+extern int nk2_test_signal_attempts_before_fail;
+
 #endif /* defined( HAVE_NK2_TEST_MEMORY ) */
 
 #if defined( __cplusplus )

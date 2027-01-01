@@ -48,7 +48,10 @@ check_PROGRAMS = \
 	nk2_test_tools_export_handle \
 	nk2_test_tools_getopt \
 	nk2_test_tools_info_handle \
+	nk2_test_tools_item_file \
 	nk2_test_tools_log_handle \
+	nk2_test_tools_nk2export \
+	nk2_test_tools_nk2info \
 	nk2_test_tools_output \
 	nk2_test_tools_signal
 
@@ -291,6 +294,29 @@ nk2_test_tools_info_handle_LDADD = \
 	../libnk2/libnk2.la \
 	@LIBCERROR_LIBADD@
 
+nk2_test_tools_item_file_SOURCES = \
+	../nk2tools/item_file.c ../nk2tools/item_file.h \
+	nk2_test_libcerror.h \
+	nk2_test_macros.h \
+	nk2_test_memory.c nk2_test_memory.h \
+	nk2_test_tools_item_file.c \
+	nk2_test_unused.h
+
+nk2_test_tools_item_file_LDADD = \
+	@LIBFVALUE_LIBADD@ \
+	@LIBFWNT_LIBADD@ \
+	@LIBFGUID_LIBADD@ \
+	@LIBFDATETIME_LIBADD@ \
+	@LIBCFILE_LIBADD@ \
+	@LIBCPATH_LIBADD@ \
+	@LIBUNA_LIBADD@ \
+	@LIBCSPLIT_LIBADD@ \
+	@LIBCNOTIFY_LIBADD@ \
+	@LIBCLOCALE_LIBADD@ \
+	@LIBCDATA_LIBADD@ \
+	../libnk2/libnk2.la \
+	@LIBCERROR_LIBADD@
+
 nk2_test_tools_log_handle_SOURCES = \
 	../nk2tools/log_handle.c ../nk2tools/log_handle.h \
 	nk2_test_libcerror.h \
@@ -303,10 +329,74 @@ nk2_test_tools_log_handle_LDADD = \
 	../libnk2/libnk2.la \
 	@LIBCERROR_LIBADD@
 
+nk2_test_tools_nk2export_CPPFLAGS = \
+	$(AM_CPPFLAGS) \
+	-Dmain=nk2tools_main \
+	-Dwmain=nk2tools_wmain
+
+nk2_test_tools_nk2export_SOURCES = \
+	../nk2tools/export_handle.c ../nk2tools/export_handle.h \
+	../nk2tools/item_file.c ../nk2tools/item_file.h \
+	../nk2tools/log_handle.c ../nk2tools/log_handle.h \
+	../nk2tools/nk2export.c \
+	../nk2tools/nk2input.c ../nk2tools/nk2input.h \
+	../nk2tools/nk2tools_getopt.c ../nk2tools/nk2tools_getopt.h \
+	../nk2tools/nk2tools_output.c ../nk2tools/nk2tools_output.h \
+	../nk2tools/nk2tools_signal.c ../nk2tools/nk2tools_signal.h \
+	nk2_test_libcerror.h \
+	nk2_test_macros.h \
+	nk2_test_memory.c nk2_test_memory.h \
+	nk2_test_tools_nk2export.c \
+	nk2_test_unused.h
+
+nk2_test_tools_nk2export_LDADD = \
+	@LIBFVALUE_LIBADD@ \
+	@LIBFWNT_LIBADD@ \
+	@LIBFGUID_LIBADD@ \
+	@LIBFDATETIME_LIBADD@ \
+	@LIBCPATH_LIBADD@ \
+	@LIBCFILE_LIBADD@ \
+	@LIBUNA_LIBADD@ \
+	@LIBCSPLIT_LIBADD@ \
+	@LIBCNOTIFY_LIBADD@ \
+	@LIBCLOCALE_LIBADD@ \
+	@LIBCDATA_LIBADD@ \
+	../libnk2/libnk2.la \
+	@LIBCERROR_LIBADD@ \
+	@LIBINTL@
+
+nk2_test_tools_nk2info_CPPFLAGS = \
+	$(AM_CPPFLAGS) \
+	-Dmain=nk2tools_main \
+	-Dwmain=nk2tools_wmain
+
+nk2_test_tools_nk2info_SOURCES = \
+	../nk2tools/info_handle.c ../nk2tools/info_handle.h \
+	../nk2tools/nk2info.c \
+	../nk2tools/nk2input.c ../nk2tools/nk2input.h \
+	../nk2tools/nk2tools_getopt.c ../nk2tools/nk2tools_getopt.h \
+	../nk2tools/nk2tools_output.c ../nk2tools/nk2tools_output.h \
+	../nk2tools/nk2tools_signal.c ../nk2tools/nk2tools_signal.h \
+	nk2_test_libcerror.h \
+	nk2_test_macros.h \
+	nk2_test_memory.c nk2_test_memory.h \
+	nk2_test_tools_nk2info.c \
+	nk2_test_unused.h
+
+nk2_test_tools_nk2info_LDADD = \
+	@LIBFDATETIME_LIBADD@ \
+	@LIBUNA_LIBADD@ \
+	@LIBCNOTIFY_LIBADD@ \
+	@LIBCLOCALE_LIBADD@ \
+	../libnk2/libnk2.la \
+	@LIBCERROR_LIBADD@ \
+	@LIBINTL@
+
 nk2_test_tools_output_SOURCES = \
 	../nk2tools/nk2tools_output.c ../nk2tools/nk2tools_output.h \
 	nk2_test_libcerror.h \
 	nk2_test_macros.h \
+	nk2_test_memory.c nk2_test_memory.h \
 	nk2_test_tools_output.c \
 	nk2_test_unused.h
 
@@ -319,6 +409,7 @@ nk2_test_tools_signal_SOURCES = \
 	../nk2tools/nk2tools_signal.c ../nk2tools/nk2tools_signal.h \
 	nk2_test_libcerror.h \
 	nk2_test_macros.h \
+	nk2_test_memory.c nk2_test_memory.h \
 	nk2_test_tools_signal.c \
 	nk2_test_unused.h
 

@@ -30,6 +30,7 @@
 #include "nk2_test_libcerror.h"
 #include "nk2_test_libnk2.h"
 #include "nk2_test_macros.h"
+#include "nk2_test_memory.h"
 #include "nk2_test_unused.h"
 
 /* Tests the libnk2_notify_set_verbose function
@@ -70,9 +71,55 @@ int nk2_test_notify_set_stream(
 	 "error",
 	 error );
 
+#if defined( HAVE_NK2_TEST_MEMORY )
 	/* Test error cases
 	 */
-/* TODO test libcnotify_stream_set failure */
+	result = libnk2_notify_stream_open(
+	          "notify_stream.log",
+	          &error );
+
+	NK2_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	NK2_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test libnk2_notify_set_stream with fclose failing
+	 */
+	nk2_test_fclose_attempts_before_fail = 0;
+
+	result = libnk2_notify_set_stream(
+	          NULL,
+	          &error );
+
+	NK2_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	NK2_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libnk2_notify_stream_close(
+	          &error );
+
+	NK2_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	NK2_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+#endif /* defined( HAVE_NK2_TEST_MEMORY ) */
 
 	return( 1 );
 
@@ -175,9 +222,54 @@ int nk2_test_notify_stream_close(
 	 "error",
 	 error );
 
+#if defined( HAVE_NK2_TEST_MEMORY )
 	/* Test error cases
 	 */
-/* TODO test libcnotify_stream_close failure */
+	result = libnk2_notify_stream_open(
+	          "notify_stream.log",
+	          &error );
+
+	NK2_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	NK2_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test libnk2_notify_stream_close with fclose failing
+	 */
+	nk2_test_fclose_attempts_before_fail = 0;
+
+	result = libnk2_notify_stream_close(
+	          &error );
+
+	NK2_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	NK2_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libnk2_notify_stream_close(
+	          &error );
+
+	NK2_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	NK2_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+#endif /* defined( HAVE_NK2_TEST_MEMORY ) */
 
 	return( 1 );
 

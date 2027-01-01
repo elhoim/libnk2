@@ -28,7 +28,10 @@ MSVSCPP_FILES = \
 	nk2_test_tools_export_handle/nk2_test_tools_export_handle.vcproj \
 	nk2_test_tools_getopt/nk2_test_tools_getopt.vcproj \
 	nk2_test_tools_info_handle/nk2_test_tools_info_handle.vcproj \
+	nk2_test_tools_item_file/nk2_test_tools_item_file.vcproj \
 	nk2_test_tools_log_handle/nk2_test_tools_log_handle.vcproj \
+	nk2_test_tools_nk2export/nk2_test_tools_nk2export.vcproj \
+	nk2_test_tools_nk2info/nk2_test_tools_nk2info.vcproj \
 	nk2_test_tools_output/nk2_test_tools_output.vcproj \
 	nk2_test_tools_signal/nk2_test_tools_signal.vcproj \
 	nk2export/nk2export.vcproj \

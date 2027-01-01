@@ -211,6 +211,31 @@ m4_define([RUN_TEST_NK2TOOL_AND_COMPARE_STDOUT],
     AT_CLEANUP])
   ])
 
+AT_TEST_HELPER_FN(
+  [create_nk2_files],
+  [],
+  [Creates a Nickfile with a single item and one without items],
+  [printf '\015\360\255\272\012\000\000\000\001\000\000\000\001\000\000\000\001\000\000\000\013\000\025\014\000\000\000\000\001\000\000\000\000\000\000\000\014\000\000\000\207\356\005\323\336\212\312\001' > one_item.nk2
+  printf '\015\360\255\272\012\000\000\000\001\000\000\000\000\000\000\000\000\000\000\000\014\000\000\000\207\356\005\323\336\212\312\001' > no_items.nk2
+  ])
+
+dnl Runs a nk2tool with its own test data and checks the exit code and output
+dnl Arguments:
+dnl   test_description
+dnl   tool_name_and_options
+dnl   exit_code
+dnl   expected_output, a string that stdout or stderr has to contain
+m4_define([RUN_TEST_NK2TOOL_OPTIONS],
+  [AT_SETUP([$1])
+
+  AT_SKIP_IF([test -n "${SKIP_TOOLS_TESTS}"])
+
+  AT_CHECK([ath_fn_create_nk2_files])
+  AT_CHECK([ath_fn_run_nk2tools_binary $2], [$3], [stdout], [stderr])
+  AT_CHECK([cat stdout stderr | grep '$4'], [0], [ignore])
+
+  AT_CLEANUP])
+
 dnl Wrap m4_define to overwrite AT_TESTSUITE_NAME
 m4_define([_M4_DEFINE_HOOK], m4_defn([m4_define]))
 m4_define([m4_define],
@@ -241,7 +266,70 @@ SETUP_HELPER_FUNCTIONS
 
 RUN_TEST_BINARIES(
   [SKIP_TOOLS_TESTS],
-  [tools_export_handle tools_getopt tools_info_handle tools_log_handle tools_output tools_signal])
+  [tools_export_handle tools_getopt tools_info_handle tools_item_file tools_log_handle tools_output tools_signal])
+
+dnl These test programs run the main function of a tool, which writes to stdout
+m4_foreach_w(
+  [test_binary],
+  [nk2_test_tools_nk2export nk2_test_tools_nk2info],
+  [AT_SETUP(test_binary)
+
+  AT_SKIP_IF([test -n "${SKIP_TOOLS_TESTS}"])
+
+  AT_CHECK([ath_fn_run_test_binary ]test_binary, [0], [ignore], [ignore])
+
+  AT_CLEANUP])
+
+RUN_TEST_NK2TOOL_OPTIONS([nk2info help], [nk2info -h], [0], [Usage: nk2info])
+RUN_TEST_NK2TOOL_OPTIONS([nk2info version], [nk2info -V], [0], [Copyright])
+RUN_TEST_NK2TOOL_OPTIONS([nk2info unsupported option], [nk2info -x], [1], [Invalid argument: -x])
+RUN_TEST_NK2TOOL_OPTIONS([nk2info without source], [nk2info], [1], [Missing source file])
+RUN_TEST_NK2TOOL_OPTIONS([nk2info with missing source], [nk2info missing.nk2], [1], [Unable to open source file])
+RUN_TEST_NK2TOOL_OPTIONS([nk2info with source], [nk2info -v one_item.nk2], [0], [Number of aliases.*: 1])
+
+RUN_TEST_NK2TOOL_OPTIONS([nk2export help], [nk2export -h], [0], [Usage: nk2export])
+RUN_TEST_NK2TOOL_OPTIONS([nk2export version], [nk2export -V], [0], [Copyright])
+RUN_TEST_NK2TOOL_OPTIONS([nk2export unsupported option], [nk2export -x], [1], [Invalid argument: -x])
+RUN_TEST_NK2TOOL_OPTIONS([nk2export without source], [nk2export], [1], [Missing source file])
+RUN_TEST_NK2TOOL_OPTIONS([nk2export with missing source], [nk2export missing.nk2], [1], [Unable to open: missing.nk2])
+RUN_TEST_NK2TOOL_OPTIONS([nk2export with source], [nk2export one_item.nk2], [0], [Export completed])
+RUN_TEST_NK2TOOL_OPTIONS([nk2export with source without items], [nk2export no_items.nk2], [0], [No aliases to export])
+RUN_TEST_NK2TOOL_OPTIONS([nk2export with target in missing directory], [nk2export -t missing/target one_item.nk2], [1], [Unable to export file])
+RUN_TEST_NK2TOOL_OPTIONS([nk2export with codepage], [nk2export -q -v -c windows-1250 one_item.nk2], [0], [Export completed])
+RUN_TEST_NK2TOOL_OPTIONS([nk2export with unsupported codepage], [nk2export -c bogus one_item.nk2], [0], [Unsupported ASCII codepage defaulting to: windows-1252])
+RUN_TEST_NK2TOOL_OPTIONS([nk2export with empty target], [nk2export -t "" one_item.nk2], [1], [Unable to create items export path])
+RUN_TEST_NK2TOOL_OPTIONS([nk2export with unusable log file], [nk2export -l missing/export.log one_item.nk2], [1], [Unable to open log file])
+
+AT_SETUP([nk2export with source in directory])
+
+AT_SKIP_IF([test -n "${SKIP_TOOLS_TESTS}"])
+
+dnl The path separator is not a slash on Windows
+AT_SKIP_IF([test -x "$abs_top_builddir/nk2tools/nk2export.exe"])
+
+AT_CHECK([ath_fn_create_nk2_files])
+AT_CHECK([mkdir source && mv one_item.nk2 source])
+AT_CHECK([ath_fn_run_nk2tools_binary nk2export source/one_item.nk2], [0], [ignore])
+
+dnl The target path defaults to the name of the source without its directory
+AT_CHECK([test -f one_item.nk2.export/Alias00001/ItemValues.txt])
+
+AT_CLEANUP
+
+AT_SETUP([nk2export with target and log file])
+
+AT_SKIP_IF([test -n "${SKIP_TOOLS_TESTS}"])
+
+AT_CHECK([ath_fn_create_nk2_files])
+AT_CHECK([ath_fn_run_nk2tools_binary nk2export -l export.log -t target one_item.nk2], [0], [ignore])
+AT_CHECK([test -f target.export/Alias00001/ItemValues.txt])
+AT_CHECK([grep 'Created directory: ' export.log], [0], [ignore])
+
+dnl The export path already exists
+AT_CHECK([ath_fn_run_nk2tools_binary nk2export -t target one_item.nk2], [1], [ignore], [stderr])
+AT_CHECK([grep 'already exists' stderr], [0], [ignore])
+
+AT_CLEANUP
 
 RUN_TEST_NK2TOOL_AND_COMPARE_STDOUT(
   [nk2info],

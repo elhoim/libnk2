@@ -896,6 +896,178 @@ on_error:
 	return( 0 );
 }
 
+/* Tests the libnk2_check_file_signature functions with functions that fail
+ * Returns 1 if successful or 0 if not
+ */
+int nk2_test_check_file_signature_failures(
+     void )
+{
+	uint8_t data[ 4 ] = {
+		0x0d, 0xf0, 0xad, 0xba };
+
+	nk2_test_failing_io_handle_t io_handle;
+
+	libbfio_handle_t *file_io_handle = NULL;
+	libcerror_error_t *error         = NULL;
+	int result                       = 0;
+
+#if defined( HAVE_NK2_TEST_MEMORY )
+	int test_number                  = 0;
+#endif
+
+	/* Initialize test
+	 */
+	memory_set(
+	 &io_handle,
+	 0,
+	 sizeof( nk2_test_failing_io_handle_t ) );
+
+	io_handle.data      = data;
+	io_handle.data_size = 4;
+
+	result = nk2_test_initialize_failing_file_io_handle(
+	          &file_io_handle,
+	          &io_handle,
+	          &error );
+
+	NK2_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	NK2_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test regular cases
+	 */
+	result = libnk2_check_file_signature_file_io_handle(
+	          file_io_handle,
+	          &error );
+
+	NK2_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	NK2_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test error cases
+	 */
+	io_handle.fail_is_open = 1;
+
+	result = libnk2_check_file_signature_file_io_handle(
+	          file_io_handle,
+	          &error );
+
+	NK2_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	NK2_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	io_handle.fail_is_open = 0;
+	io_handle.fail_close   = 1;
+
+	result = libnk2_check_file_signature_file_io_handle(
+	          file_io_handle,
+	          &error );
+
+	NK2_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	NK2_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	io_handle.fail_close = 0;
+	io_handle.is_open    = 0;
+
+#if defined( HAVE_NK2_TEST_MEMORY )
+	/* Test libnk2_check_file_signature with every memory allocation failing in turn
+	 * Opening the non-existing file fails once all allocations succeed
+	 */
+	for( test_number = 0;
+	     test_number < 64;
+	     test_number++ )
+	{
+		nk2_test_malloc_attempts_before_fail = test_number;
+
+		result = libnk2_check_file_signature(
+		          "nk2_test_non_existing_file",
+		          &error );
+
+		NK2_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		NK2_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+
+		if( nk2_test_malloc_attempts_before_fail != -1 )
+		{
+			nk2_test_malloc_attempts_before_fail = -1;
+
+			break;
+		}
+	}
+	NK2_TEST_ASSERT_LESS_THAN_INT(
+	 "test_number",
+	 test_number,
+	 64 );
+
+#endif /* defined( HAVE_NK2_TEST_MEMORY ) */
+
+	/* Clean up
+	 */
+	result = libbfio_handle_free(
+	          &file_io_handle,
+	          &error );
+
+	NK2_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	NK2_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( file_io_handle != NULL )
+	{
+		libbfio_handle_free(
+		 &file_io_handle,
+		 NULL );
+	}
+	return( 0 );
+}
+
 /* The main program
  */
 #if defined( HAVE_WIDE_SYSTEM_CHARACTER )
@@ -936,6 +1108,10 @@ int main(
 	{
 		source = argv[ optind ];
 	}
+	NK2_TEST_RUN(
+	 "libnk2_check_file_signature_failures",
+	 nk2_test_check_file_signature_failures );
+
 	NK2_TEST_RUN(
 	 "libnk2_get_version",
 	 nk2_test_get_version );

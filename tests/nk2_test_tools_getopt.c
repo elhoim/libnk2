@@ -386,6 +386,190 @@ on_error:
 
 #endif /* !defined( HAVE_GETOPT ) */
 
+/* Tests the nk2tools_getopt_usage_fprint function with options that do not fit on one line
+ * Returns 1 if successful or 0 if not
+ */
+int nk2_test_tools_getopt_usage_fprint_wrapped(
+     void )
+{
+	char output_data[ 2048 ];
+
+	nk2tools_option_t options1[ ] = {
+		{ 'a', "first_argument", "first option" },
+		{ 'b', "second_argument", "second option" },
+		{ 'c', "third_argument", "third option" },
+		{ 'd', "fourth_argument", "fourth option" },
+		{ 'e', NULL, "fifth option" },
+		{ 'f', NULL, NULL },
+		{ 0, "source", "the source file" },
+		{ 0, "a_very_long_destination_argument_name_that_does_not_fit_on_the_line", "the destination" },
+	};
+	nk2tools_option_t options2[ ] = {
+		{ 'a', "first_argument_name", "x" },
+		{ 'b', "second_argument_name_x", "y" },
+		{ 'e', NULL, "z" },
+	};
+	const char *expected_output =
+		"Usage: nk2info [ -a first_argument ] [ -b second_argument ]\n"
+		"               [ -c third_argument ] [ -d fourth_argument ]\n"
+		"               [ -e ] source\n"
+		"               a_very_long_destination_argument_name_that_does_not_fit_on_the_line\n"
+		"\n"
+		"\tsource:                                                              the source file\n"
+		"\n"
+		"\ta_very_long_destination_argument_name_that_does_not_fit_on_the_line: the destination\n"
+		"\n"
+		"\t-a:                                                                  first option\n"
+		"\t-b:                                                                  second option\n"
+		"\t-c:                                                                  third option\n"
+		"\t-d:                                                                  fourth option\n"
+		"\t-e:                                                                  fifth option\n"
+		"Usage: nk2info [ -a first_argument_name ] [ -b second_argument_name_x ]\n"
+		"               [ -e ]\n"
+		"\n"
+		"\t-a: x\n"
+		"\t-b: y\n"
+		"\t-e: z\n";
+
+	FILE *stream      = NULL;
+	size_t read_count = 0;
+	int result        = 0;
+
+	stream = tmpfile();
+
+	NK2_TEST_ASSERT_IS_NOT_NULL(
+	 "stream",
+	 stream );
+
+	/* Test regular cases
+	 */
+	nk2tools_getopt_usage_fprint(
+	 stream,
+	 "nk2info",
+	 NULL,
+	 options1,
+	 8 );
+
+	nk2tools_getopt_usage_fprint(
+	 stream,
+	 "nk2info",
+	 NULL,
+	 options2,
+	 3 );
+
+	result = file_stream_seek_offset(
+	          stream,
+	          0,
+	          SEEK_SET );
+
+	NK2_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	read_count = file_stream_read(
+	              stream,
+	              output_data,
+	              2047 );
+
+	output_data[ read_count ] = 0;
+
+	result = narrow_string_compare(
+	          output_data,
+	          expected_output,
+	          read_count + 1 );
+
+	NK2_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	result = file_stream_close(
+	          stream );
+
+	stream = NULL;
+
+	NK2_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	return( 1 );
+
+on_error:
+	if( stream != NULL )
+	{
+		file_stream_close(
+		 stream );
+	}
+	return( 0 );
+}
+
+/* Tests the nk2tools_getopt_get_options_string function with an options string that is too small
+ * Returns 1 if successful or 0 if not
+ */
+int nk2_test_tools_getopt_get_options_string_too_small(
+     void )
+{
+	nk2tools_option_t options[ ] = {
+		{ 'a', "argument", "first option" },
+	};
+
+	system_character_t options_string[ 4 ] = { 0, 0, 0, 0 };
+	size_t options_string_size             = 0;
+	int result                             = 0;
+
+	/* Test error cases: no space for the identifier, argument indicator or end of string
+	 */
+	for( options_string_size = 0;
+	     options_string_size < 3;
+	     options_string_size++ )
+	{
+		result = nk2tools_getopt_get_options_string(
+		          options,
+		          1,
+		          options_string,
+		          options_string_size );
+
+		NK2_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		NK2_TEST_ASSERT_EQUAL_INT(
+		 "options_string[ options_string_size ]",
+		 (int) options_string[ options_string_size ],
+		 0 );
+	}
+	/* Test regular case with an options string that just fits
+	 */
+	result = nk2tools_getopt_get_options_string(
+	          options,
+	          1,
+	          options_string,
+	          3 );
+
+	NK2_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = system_string_compare(
+	          options_string,
+	          _SYSTEM_STRING( "a:" ),
+	          3 );
+
+	NK2_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	return( 1 );
+
+on_error:
+	return( 0 );
+}
+
 /* The main program
  */
 #if defined( HAVE_WIDE_SYSTEM_CHARACTER )
@@ -420,6 +604,14 @@ int main(
 	 nk2_test_tools_getopt );
 
 #endif /* !defined( HAVE_GETOPT ) */
+
+	NK2_TEST_RUN(
+	 "nk2tools_getopt_usage_fprint_wrapped",
+	 nk2_test_tools_getopt_usage_fprint_wrapped );
+
+	NK2_TEST_RUN(
+	 "nk2tools_getopt_get_options_string_too_small",
+	 nk2_test_tools_getopt_get_options_string_too_small );
 
 	return( EXIT_SUCCESS );
 

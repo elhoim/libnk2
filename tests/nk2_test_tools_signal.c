@@ -29,6 +29,7 @@
 
 #include "nk2_test_libcerror.h"
 #include "nk2_test_macros.h"
+#include "nk2_test_memory.h"
 #include "nk2_test_unused.h"
 
 #include "../nk2tools/nk2tools_signal.h"
@@ -168,6 +169,75 @@ on_error:
 	return( 0 );
 }
 
+#if defined( HAVE_NK2_TEST_MEMORY )
+
+/* Signal handler used for testing
+ */
+void nk2_test_tools_signal_test_handler(
+      nk2tools_signal_t signal NK2_TEST_ATTRIBUTE_UNUSED )
+{
+	NK2_TEST_UNREFERENCED_PARAMETER( signal )
+}
+
+/* Tests the nk2tools_signal_attach and nk2tools_signal_detach functions with signal failing
+ * Returns 1 if successful or 0 if not
+ */
+int nk2_test_tools_signal_failure(
+     void )
+{
+	libcerror_error_t *error = NULL;
+	int result               = 0;
+
+	/* Test error cases
+	 */
+	nk2_test_signal_attempts_before_fail = 0;
+
+	result = nk2tools_signal_attach(
+	          &nk2_test_tools_signal_test_handler,
+	          &error );
+
+	NK2_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	NK2_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	nk2_test_signal_attempts_before_fail = 0;
+
+	result = nk2tools_signal_detach(
+	          &error );
+
+	NK2_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	NK2_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	return( 0 );
+}
+
+#endif /* defined( HAVE_NK2_TEST_MEMORY ) */
+
 /* The main program
  */
 #if defined( HAVE_WIDE_SYSTEM_CHARACTER )
@@ -204,6 +274,14 @@ int main(
 	NK2_TEST_RUN(
 	 "nk2tools_signal_detach",
 	 nk2_test_tools_signal_detach )
+
+#if defined( HAVE_NK2_TEST_MEMORY )
+
+	NK2_TEST_RUN(
+	 "nk2tools_signal_failure",
+	 nk2_test_tools_signal_failure )
+
+#endif /* defined( HAVE_NK2_TEST_MEMORY ) */
 
 	return( EXIT_SUCCESS );
 
