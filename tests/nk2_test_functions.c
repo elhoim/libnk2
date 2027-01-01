@@ -21,6 +21,7 @@
 
 #include <common.h>
 #include <file_stream.h>
+#include <memory.h>
 #include <narrow_string.h>
 #include <system_string.h>
 #include <types.h>
@@ -30,10 +31,12 @@
 #include <stdlib.h>
 #endif
 
+#include "nk2_test_functions.h"
 #include "nk2_test_libbfio.h"
 #include "nk2_test_libcerror.h"
 #include "nk2_test_libclocale.h"
 #include "nk2_test_libuna.h"
+#include "nk2_test_unused.h"
 
 /* Retrieves source as a narrow string
  * Returns 1 if successful or -1 on error
@@ -433,6 +436,161 @@ int nk2_test_get_wide_source(
 }
 
 #endif /* defined( HAVE_WIDE_CHARACTER_TYPE ) */
+
+/* Opens the failing IO handle
+ * Returns 1 if successful or -1 on error
+ */
+int nk2_test_failing_io_handle_open(
+     intptr_t *io_handle,
+     int access_flags NK2_TEST_ATTRIBUTE_UNUSED,
+     libcerror_error_t **error NK2_TEST_ATTRIBUTE_UNUSED )
+{
+	nk2_test_failing_io_handle_t *failing_io_handle = (nk2_test_failing_io_handle_t *) io_handle;
+
+	NK2_TEST_UNREFERENCED_PARAMETER( access_flags )
+	NK2_TEST_UNREFERENCED_PARAMETER( error )
+
+	failing_io_handle->data_offset = 0;
+	failing_io_handle->is_open     = 1;
+
+	return( 1 );
+}
+
+/* Closes the failing IO handle
+ * Returns 0 if successful or -1 on error
+ */
+int nk2_test_failing_io_handle_close(
+     intptr_t *io_handle,
+     libcerror_error_t **error )
+{
+	nk2_test_failing_io_handle_t *failing_io_handle = (nk2_test_failing_io_handle_t *) io_handle;
+	static char *function                           = "nk2_test_failing_io_handle_close";
+
+	if( failing_io_handle->fail_close != 0 )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_IO,
+		 LIBCERROR_IO_ERROR_GENERIC,
+		 "%s: unable to close.",
+		 function );
+
+		return( -1 );
+	}
+	failing_io_handle->is_open = 0;
+
+	return( 0 );
+}
+
+/* Reads from the failing IO handle
+ * Returns the number of bytes read or -1 on error
+ */
+ssize_t nk2_test_failing_io_handle_read(
+     intptr_t *io_handle,
+     uint8_t *buffer,
+     size_t size,
+     libcerror_error_t **error NK2_TEST_ATTRIBUTE_UNUSED )
+{
+	nk2_test_failing_io_handle_t *failing_io_handle = (nk2_test_failing_io_handle_t *) io_handle;
+
+	NK2_TEST_UNREFERENCED_PARAMETER( error )
+
+	if( size > ( failing_io_handle->data_size - failing_io_handle->data_offset ) )
+	{
+		size = failing_io_handle->data_size - failing_io_handle->data_offset;
+	}
+	if( memory_copy(
+	     buffer,
+	     &( ( failing_io_handle->data )[ failing_io_handle->data_offset ] ),
+	     size ) == NULL )
+	{
+		return( -1 );
+	}
+	failing_io_handle->data_offset += size;
+
+	return( (ssize_t) size );
+}
+
+/* Seeks an offset in the failing IO handle
+ * Returns the offset or -1 on error
+ */
+off64_t nk2_test_failing_io_handle_seek_offset(
+     intptr_t *io_handle,
+     off64_t offset,
+     int whence,
+     libcerror_error_t **error NK2_TEST_ATTRIBUTE_UNUSED )
+{
+	nk2_test_failing_io_handle_t *failing_io_handle = (nk2_test_failing_io_handle_t *) io_handle;
+
+	NK2_TEST_UNREFERENCED_PARAMETER( error )
+
+	if( whence == SEEK_CUR )
+	{
+		offset += (off64_t) failing_io_handle->data_offset;
+	}
+	else if( whence == SEEK_END )
+	{
+		offset += (off64_t) failing_io_handle->data_size;
+	}
+	if( ( offset < 0 )
+	 || ( offset > (off64_t) failing_io_handle->data_size ) )
+	{
+		return( -1 );
+	}
+	failing_io_handle->data_offset = (size_t) offset;
+
+	return( offset );
+}
+
+/* Determines if the failing IO handle is open
+ * Returns 1 if open, 0 if not or -1 on error
+ */
+int nk2_test_failing_io_handle_is_open(
+     intptr_t *io_handle,
+     libcerror_error_t **error )
+{
+	nk2_test_failing_io_handle_t *failing_io_handle = (nk2_test_failing_io_handle_t *) io_handle;
+	static char *function                           = "nk2_test_failing_io_handle_is_open";
+
+	if( failing_io_handle->fail_is_open != 0 )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_IO,
+		 LIBCERROR_IO_ERROR_GENERIC,
+		 "%s: unable to determine if open.",
+		 function );
+
+		return( -1 );
+	}
+	return( failing_io_handle->is_open );
+}
+
+/* Creates a file IO handle of which functions can be made to fail
+ * The IO handle is not managed by the file IO handle
+ * Returns 1 if successful or -1 on error
+ */
+int nk2_test_initialize_failing_file_io_handle(
+     libbfio_handle_t **file_io_handle,
+     nk2_test_failing_io_handle_t *io_handle,
+     libcerror_error_t **error )
+{
+	return( libbfio_handle_initialize(
+	         file_io_handle,
+	         (intptr_t *) io_handle,
+	         NULL,
+	         NULL,
+	         &nk2_test_failing_io_handle_open,
+	         &nk2_test_failing_io_handle_close,
+	         &nk2_test_failing_io_handle_read,
+	         NULL,
+	         &nk2_test_failing_io_handle_seek_offset,
+	         NULL,
+	         &nk2_test_failing_io_handle_is_open,
+	         NULL,
+	         LIBBFIO_FLAG_IO_HANDLE_NON_MANAGED,
+	         error ) );
+}
 
 /* Creates a file IO handle for test data
  * Returns 1 if successful or -1 on error

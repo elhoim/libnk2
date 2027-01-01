@@ -38,6 +38,10 @@
 #include "../libnk2/libnk2_io_handle.h"
 #include "../libnk2/libnk2_item.h"
 
+#if defined( HAVE_LOCAL_LIBCDATA )
+#include "../libcdata/libcdata_array.h"
+#endif
+
 uint8_t nk2_test_item_data1[ 62 ] = {
 	0x03, 0x00, 0x15, 0x0c, 0x00, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
 	0x1f, 0x00, 0xf6, 0x5f, 0x00, 0x00, 0x4c, 0x29, 0xd6, 0x11, 0x26, 0x02, 0x00, 0x00, 0x00, 0x00,
@@ -1727,6 +1731,162 @@ on_error:
 
 #endif /* defined( __GNUC__ ) && !defined( LIBNK2_DLL_IMPORT ) */
 
+#if defined( __GNUC__ ) && !defined( LIBNK2_DLL_IMPORT )
+
+/* Tests the item functions with a damaged item
+ * Returns 1 if successful or 0 if not
+ */
+int nk2_test_item_failures(
+     void )
+{
+	libcerror_error_t *error            = NULL;
+	libcdata_array_t *entries_array     = NULL;
+	libnk2_item_t *item                 = NULL;
+	libnk2_record_entry_t *record_entry = NULL;
+	int number_of_entries               = 0;
+	int result                          = 0;
+
+#if defined( HAVE_LOCAL_LIBCDATA )
+	intptr_t **entries                  = NULL;
+#endif
+
+	/* Initialize test
+	 */
+	result = libnk2_item_initialize(
+	          &item,
+	          &error );
+
+	NK2_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	NK2_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test error cases: item without an entries array
+	 */
+	entries_array = ( (libnk2_internal_item_t *) item )->entries_array;
+
+	( (libnk2_internal_item_t *) item )->entries_array = NULL;
+
+	result = libnk2_item_get_entry_by_type(
+	          item,
+	          0x3001,
+	          0x001f,
+	          &record_entry,
+	          0,
+	          &error );
+
+	( (libnk2_internal_item_t *) item )->entries_array = entries_array;
+
+	NK2_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	NK2_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	NK2_TEST_ASSERT_IS_NULL(
+	 "record_entry",
+	 record_entry );
+
+	result = libnk2_item_get_number_of_entries(
+	          item,
+	          &number_of_entries,
+	          &error );
+
+	NK2_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	NK2_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	NK2_TEST_ASSERT_EQUAL_INT(
+	 "number_of_entries",
+	 number_of_entries,
+	 0 );
+
+#if defined( HAVE_LOCAL_LIBCDATA )
+	/* Test error case: array that claims to have an entry but has no entries
+	 */
+	entries = ( (libcdata_internal_array_t *) ( (libnk2_internal_item_t *) item )->entries_array )->entries;
+
+	( (libcdata_internal_array_t *) ( (libnk2_internal_item_t *) item )->entries_array )->entries           = NULL;
+	( (libcdata_internal_array_t *) ( (libnk2_internal_item_t *) item )->entries_array )->number_of_entries = 1;
+
+	result = libnk2_item_get_entry_by_type(
+	          item,
+	          0x3001,
+	          0x001f,
+	          &record_entry,
+	          0,
+	          &error );
+
+	( (libcdata_internal_array_t *) ( (libnk2_internal_item_t *) item )->entries_array )->entries           = entries;
+	( (libcdata_internal_array_t *) ( (libnk2_internal_item_t *) item )->entries_array )->number_of_entries = 0;
+
+	NK2_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	NK2_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	NK2_TEST_ASSERT_IS_NULL(
+	 "record_entry",
+	 record_entry );
+
+#endif /* defined( HAVE_LOCAL_LIBCDATA ) */
+
+	/* Clean up
+	 */
+	result = libnk2_internal_item_free(
+	          (libnk2_internal_item_t **) &item,
+	          &error );
+
+	NK2_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	NK2_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( item != NULL )
+	{
+		libnk2_internal_item_free(
+		 (libnk2_internal_item_t **) &item,
+		 NULL );
+	}
+	return( 0 );
+}
+
+#endif /* defined( __GNUC__ ) && !defined( LIBNK2_DLL_IMPORT ) */
+
 /* The main program
  */
 #if defined( HAVE_WIDE_SYSTEM_CHARACTER )
@@ -1775,6 +1935,10 @@ int main(
 	NK2_TEST_RUN(
 	 "libnk2_item_get_entry_by_type",
 	 nk2_test_item_get_entry_by_type );
+
+	NK2_TEST_RUN(
+	 "libnk2_item_failures",
+	 nk2_test_item_failures );
 
 #endif /* defined( __GNUC__ ) && !defined( LIBNK2_DLL_IMPORT ) */
 

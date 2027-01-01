@@ -746,6 +746,114 @@ on_error:
 	return( 0 );
 }
 
+#if defined( HAVE_NK2_TEST_MEMORY )
+
+/* Tests the log_handle_close function with fclose failing
+ * Returns 1 if successful or 0 if not
+ */
+int nk2_test_tools_log_handle_close_failure(
+     void )
+{
+	libcerror_error_t *error = NULL;
+	log_handle_t *log_handle = NULL;
+	int result               = 0;
+
+	/* Initialize test
+	 */
+	result = log_handle_initialize(
+	          &log_handle,
+	          &error );
+
+	NK2_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	NK2_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = log_handle_open(
+	          log_handle,
+	          _SYSTEM_STRING( "log_handle_test.log" ),
+	          &error );
+
+	NK2_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	NK2_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test error cases
+	 */
+	nk2_test_fclose_attempts_before_fail = 0;
+
+	result = log_handle_close(
+	          log_handle,
+	          &error );
+
+	NK2_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	NK2_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Clean up
+	 */
+	result = log_handle_close(
+	          log_handle,
+	          &error );
+
+	NK2_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	NK2_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = log_handle_free(
+	          &log_handle,
+	          &error );
+
+	NK2_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	NK2_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( log_handle != NULL )
+	{
+		log_handle_free(
+		 &log_handle,
+		 NULL );
+	}
+	return( 0 );
+}
+
+#endif /* defined( HAVE_NK2_TEST_MEMORY ) */
+
 /* The main program
  */
 #if defined( HAVE_WIDE_SYSTEM_CHARACTER )
@@ -780,6 +888,14 @@ int main(
 	NK2_TEST_RUN(
 	 "log_handle_printf",
 	 nk2_test_tools_log_handle_printf );
+
+#if defined( HAVE_NK2_TEST_MEMORY )
+
+	NK2_TEST_RUN(
+	 "log_handle_close_failure",
+	 nk2_test_tools_log_handle_close_failure );
+
+#endif /* defined( HAVE_NK2_TEST_MEMORY ) */
 
 	return( EXIT_SUCCESS );
 

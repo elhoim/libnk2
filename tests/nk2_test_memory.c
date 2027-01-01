@@ -35,6 +35,11 @@
 
 #if defined( HAVE_NK2_TEST_MEMORY )
 
+#include <errno.h>
+#include <signal.h>
+#include <stdio.h>
+#include <unistd.h>
+
 static void *(*nk2_test_real_malloc)(size_t) = NULL;
 int nk2_test_malloc_attempts_before_fail     = -1;
 
@@ -193,6 +198,194 @@ void *realloc(
 	       size );
 
 	return( ptr );
+}
+
+static ssize_t (*nk2_test_real_write)(int, const void *, size_t) = NULL;
+int nk2_test_write_attempts_before_fail = -1;
+
+/* Custom write for testing write error cases
+ * Returns the number of bytes written or -1 on error
+ */
+ssize_t write(
+         int file_descriptor,
+         const void *buffer,
+         size_t size )
+{
+	if( nk2_test_real_write == NULL )
+	{
+		nk2_test_real_write = dlsym(
+		                       RTLD_NEXT,
+		                       "write" );
+
+		if( nk2_test_real_write == NULL )
+		{
+			return( -1 );
+		}
+	}
+	if( nk2_test_write_attempts_before_fail == 0 )
+	{
+		nk2_test_write_attempts_before_fail = -1;
+
+		errno = EIO;
+
+		return( -1 );
+	}
+	else if( nk2_test_write_attempts_before_fail > 0 )
+	{
+		nk2_test_write_attempts_before_fail--;
+	}
+	return( nk2_test_real_write(
+	         file_descriptor,
+	         buffer,
+	         size ) );
+}
+
+static int (*nk2_test_real_close)(int) = NULL;
+int nk2_test_close_attempts_before_fail = -1;
+
+/* Custom close for testing close error cases
+ * Returns 0 if successful or -1 on error
+ * Note that the file descriptor remains open when the failure is simulated
+ */
+int close(
+     int file_descriptor )
+{
+	if( nk2_test_real_close == NULL )
+	{
+		nk2_test_real_close = dlsym(
+		                       RTLD_NEXT,
+		                       "close" );
+
+		if( nk2_test_real_close == NULL )
+		{
+			return( -1 );
+		}
+	}
+	if( nk2_test_close_attempts_before_fail == 0 )
+	{
+		nk2_test_close_attempts_before_fail = -1;
+
+		errno = EIO;
+
+		return( -1 );
+	}
+	else if( nk2_test_close_attempts_before_fail > 0 )
+	{
+		nk2_test_close_attempts_before_fail--;
+	}
+	return( nk2_test_real_close(
+	         file_descriptor ) );
+}
+
+static int (*nk2_test_real_fclose)(FILE *) = NULL;
+int nk2_test_fclose_attempts_before_fail = -1;
+
+/* Custom fclose for testing fclose error cases
+ * Returns 0 if successful or EOF on error
+ * Note that the stream remains open when the failure is simulated
+ */
+int fclose(
+     FILE *stream )
+{
+	if( nk2_test_real_fclose == NULL )
+	{
+		nk2_test_real_fclose = dlsym(
+		                        RTLD_NEXT,
+		                        "fclose" );
+
+		if( nk2_test_real_fclose == NULL )
+		{
+			return( EOF );
+		}
+	}
+	if( nk2_test_fclose_attempts_before_fail == 0 )
+	{
+		nk2_test_fclose_attempts_before_fail = -1;
+
+		return( EOF );
+	}
+	else if( nk2_test_fclose_attempts_before_fail > 0 )
+	{
+		nk2_test_fclose_attempts_before_fail--;
+	}
+	return( nk2_test_real_fclose(
+	         stream ) );
+}
+
+static int (*nk2_test_real_setvbuf)(FILE *, char *, int, size_t) = NULL;
+int nk2_test_setvbuf_attempts_before_fail = -1;
+
+/* Custom setvbuf for testing setvbuf error cases
+ * Returns 0 if successful or a non-zero value on error
+ */
+int setvbuf(
+     FILE *stream,
+     char *buffer,
+     int mode,
+     size_t size )
+{
+	if( nk2_test_real_setvbuf == NULL )
+	{
+		nk2_test_real_setvbuf = dlsym(
+		                         RTLD_NEXT,
+		                         "setvbuf" );
+
+		if( nk2_test_real_setvbuf == NULL )
+		{
+			return( -1 );
+		}
+	}
+	if( nk2_test_setvbuf_attempts_before_fail == 0 )
+	{
+		nk2_test_setvbuf_attempts_before_fail = -1;
+
+		return( -1 );
+	}
+	else if( nk2_test_setvbuf_attempts_before_fail > 0 )
+	{
+		nk2_test_setvbuf_attempts_before_fail--;
+	}
+	return( nk2_test_real_setvbuf(
+	         stream,
+	         buffer,
+	         mode,
+	         size ) );
+}
+
+static void (*(*nk2_test_real_signal)(int, void (*)(int)))(int) = NULL;
+int nk2_test_signal_attempts_before_fail = -1;
+
+/* Custom signal for testing signal error cases
+ * Returns the previous signal handler or SIG_ERR on error
+ */
+void (*signal(
+       int signal_number,
+       void (*signal_handler)(int) ))(int)
+{
+	if( nk2_test_real_signal == NULL )
+	{
+		nk2_test_real_signal = dlsym(
+		                        RTLD_NEXT,
+		                        "signal" );
+
+		if( nk2_test_real_signal == NULL )
+		{
+			return( SIG_ERR );
+		}
+	}
+	if( nk2_test_signal_attempts_before_fail == 0 )
+	{
+		nk2_test_signal_attempts_before_fail = -1;
+
+		return( SIG_ERR );
+	}
+	else if( nk2_test_signal_attempts_before_fail > 0 )
+	{
+		nk2_test_signal_attempts_before_fail--;
+	}
+	return( nk2_test_real_signal(
+	         signal_number,
+	         signal_handler ) );
 }
 
 #endif /* defined( HAVE_NK2_TEST_MEMORY ) */

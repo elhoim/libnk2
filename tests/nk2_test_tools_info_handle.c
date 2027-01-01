@@ -22,6 +22,7 @@
 #include <common.h>
 #include <file_stream.h>
 #include <memory.h>
+#include <narrow_string.h>
 #include <system_string.h>
 #include <types.h>
 
@@ -37,6 +38,11 @@
 #include "../nk2tools/info_handle.h"
 #include "../nk2tools/nk2input.h"
 
+#if defined( __GNUC__ ) && !defined( LIBNK2_DLL_IMPORT ) && defined( HAVE_LOCAL_LIBCDATA )
+#include "../libcdata/libcdata_array.h"
+#include "../libnk2/libnk2_file.h"
+#endif
+
 /* Tests the info_handle_initialize function
  * Returns 1 if successful or 0 if not
  */
@@ -48,8 +54,8 @@ int nk2_test_tools_info_handle_initialize(
 	int result                      = 0;
 
 #if defined( HAVE_NK2_TEST_MEMORY )
-	int number_of_malloc_fail_tests = 1;
-	int number_of_memset_fail_tests = 1;
+	int number_of_malloc_fail_tests = 5;
+	int number_of_memset_fail_tests = 5;
 	int test_number                 = 0;
 #endif
 
@@ -965,6 +971,548 @@ on_error:
 	return( 0 );
 }
 
+/* The source file contains a single item with a boolean record entry
+ */
+uint8_t nk2_test_tools_info_handle_data1[ 48 ] = {
+	/* File header */
+	0x0d, 0xf0, 0xad, 0xba, 0x0a, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00,
+	/* Number of record entries and record entry */
+	0x01, 0x00, 0x00, 0x00, 0x0b, 0x00, 0x15, 0x0c, 0x00, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00,
+	0x00, 0x00, 0x00, 0x00,
+	/* File footer */
+	0x0c, 0x00, 0x00, 0x00, 0x87, 0xee, 0x05, 0xd3, 0xde, 0x8a, 0xca, 0x01 };
+
+/* Writes the source file
+ * Returns 1 if successful or 0 if not
+ */
+int nk2_test_tools_info_handle_write_source_file(
+     void )
+{
+	FILE *file_stream  = NULL;
+	size_t write_count = 0;
+
+	file_stream = file_stream_open(
+	               "nk2_test_info_handle.nk2",
+	               FILE_STREAM_BINARY_OPEN_WRITE );
+
+	if( file_stream == NULL )
+	{
+		return( 0 );
+	}
+	write_count = file_stream_write(
+	               file_stream,
+	               nk2_test_tools_info_handle_data1,
+	               48 );
+
+	if( file_stream_close(
+	     file_stream ) != 0 )
+	{
+		return( 0 );
+	}
+	return( write_count == 48 );
+}
+
+/* Tests the nk2input_determine_ascii_codepage function with the Windows codepages
+ * Returns 1 if successful or 0 if not
+ */
+int nk2_test_nk2input_determine_ascii_codepage_windows(
+     void )
+{
+	const system_character_t *strings[ 18 ] = {
+		_SYSTEM_STRING( "windows-1250" ),
+		_SYSTEM_STRING( "windows_1250" ),
+		_SYSTEM_STRING( "windows-1251" ),
+		_SYSTEM_STRING( "windows_1251" ),
+		_SYSTEM_STRING( "windows-1252" ),
+		_SYSTEM_STRING( "windows_1252" ),
+		_SYSTEM_STRING( "windows-1253" ),
+		_SYSTEM_STRING( "windows_1253" ),
+		_SYSTEM_STRING( "windows-1254" ),
+		_SYSTEM_STRING( "windows_1254" ),
+		_SYSTEM_STRING( "windows-1255" ),
+		_SYSTEM_STRING( "windows_1255" ),
+		_SYSTEM_STRING( "windows-1256" ),
+		_SYSTEM_STRING( "windows_1256" ),
+		_SYSTEM_STRING( "windows-1257" ),
+		_SYSTEM_STRING( "windows_1257" ),
+		_SYSTEM_STRING( "windows-1258" ),
+		_SYSTEM_STRING( "windows_1258" ) };
+
+	int codepages[ 18 ] = {
+		LIBNK2_CODEPAGE_WINDOWS_1250,
+		LIBNK2_CODEPAGE_WINDOWS_1250,
+		LIBNK2_CODEPAGE_WINDOWS_1251,
+		LIBNK2_CODEPAGE_WINDOWS_1251,
+		LIBNK2_CODEPAGE_WINDOWS_1252,
+		LIBNK2_CODEPAGE_WINDOWS_1252,
+		LIBNK2_CODEPAGE_WINDOWS_1253,
+		LIBNK2_CODEPAGE_WINDOWS_1253,
+		LIBNK2_CODEPAGE_WINDOWS_1254,
+		LIBNK2_CODEPAGE_WINDOWS_1254,
+		LIBNK2_CODEPAGE_WINDOWS_1255,
+		LIBNK2_CODEPAGE_WINDOWS_1255,
+		LIBNK2_CODEPAGE_WINDOWS_1256,
+		LIBNK2_CODEPAGE_WINDOWS_1256,
+		LIBNK2_CODEPAGE_WINDOWS_1257,
+		LIBNK2_CODEPAGE_WINDOWS_1257,
+		LIBNK2_CODEPAGE_WINDOWS_1258,
+		LIBNK2_CODEPAGE_WINDOWS_1258 };
+
+	libcerror_error_t *error = NULL;
+	int ascii_codepage       = 0;
+	int result               = 0;
+	int string_index         = 0;
+
+	/* Test regular cases
+	 */
+	for( string_index = 0;
+	     string_index < 18;
+	     string_index++ )
+	{
+		ascii_codepage = 0;
+
+		result = nk2input_determine_ascii_codepage(
+		          strings[ string_index ],
+		          &ascii_codepage,
+		          &error );
+
+		NK2_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		NK2_TEST_ASSERT_EQUAL_INT(
+		 "ascii_codepage",
+		 ascii_codepage,
+		 codepages[ string_index ] );
+
+		NK2_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+	}
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	return( 0 );
+}
+
+/* Tests the info_handle functions with a source file
+ * Returns 1 if successful or 0 if not
+ */
+int nk2_test_tools_info_handle_source_file(
+     void )
+{
+#if !defined( HAVE_WIDE_SYSTEM_CHARACTER )
+	char output_data[ 256 ];
+
+	size_t read_count          = 0;
+#endif
+	info_handle_t *info_handle = NULL;
+	libcerror_error_t *error   = NULL;
+	FILE *notify_stream        = NULL;
+	int result                 = 0;
+
+#if defined( HAVE_NK2_TEST_MEMORY ) && !defined( HAVE_WIDE_SYSTEM_CHARACTER )
+	int test_number            = 0;
+#endif
+
+	/* Initialize test
+	 */
+	result = nk2_test_tools_info_handle_write_source_file();
+
+	NK2_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = info_handle_initialize(
+	          &info_handle,
+	          &error );
+
+	NK2_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	NK2_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	notify_stream = tmpfile();
+
+	NK2_TEST_ASSERT_IS_NOT_NULL(
+	 "notify_stream",
+	 notify_stream );
+
+	info_handle->notify_stream = notify_stream;
+
+	/* Test regular cases
+	 */
+	result = info_handle_open(
+	          info_handle,
+	          _SYSTEM_STRING( "nk2_test_info_handle.nk2" ),
+	          &error );
+
+	NK2_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	NK2_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = info_handle_signal_abort(
+	          info_handle,
+	          &error );
+
+	NK2_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	NK2_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+/* The output is only checked with narrow system characters
+ */
+#if !defined( HAVE_WIDE_SYSTEM_CHARACTER )
+	result = info_handle_file_fprint(
+	          info_handle,
+	          &error );
+
+	NK2_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	NK2_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = file_stream_seek_offset(
+	          notify_stream,
+	          0,
+	          SEEK_SET );
+
+	NK2_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	read_count = file_stream_read(
+	              notify_stream,
+	              output_data,
+	              255 );
+
+	output_data[ read_count ] = 0;
+
+	result = narrow_string_compare(
+	          output_data,
+	          "Nickfile information:\n"
+	          "\tLast modification time\t: Jan 01, 2010 12:34:56.123456700 UTC\n"
+	          "\tNumber of aliases\t: 1\n"
+	          "\n",
+	          read_count + 1 );
+
+	NK2_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+#if defined( HAVE_NK2_TEST_MEMORY )
+	/* Test error cases: fail every memory allocation in turn
+	 */
+	for( test_number = 0;
+	     test_number < 32;
+	     test_number++ )
+	{
+		nk2_test_malloc_attempts_before_fail = test_number;
+
+		result = info_handle_file_fprint(
+		          info_handle,
+		          &error );
+
+		if( nk2_test_malloc_attempts_before_fail != -1 )
+		{
+			nk2_test_malloc_attempts_before_fail = -1;
+
+			break;
+		}
+		NK2_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		NK2_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+	NK2_TEST_ASSERT_LESS_THAN_INT(
+	 "test_number",
+	 test_number,
+	 32 );
+
+#endif /* defined( HAVE_NK2_TEST_MEMORY ) */
+#endif /* !defined( HAVE_WIDE_SYSTEM_CHARACTER ) */
+
+	/* Test error cases
+	 */
+	result = info_handle_set_ascii_codepage(
+	          info_handle,
+	          NULL,
+	          &error );
+
+	NK2_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	NK2_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Clean up
+	 */
+	result = info_handle_close(
+	          info_handle,
+	          &error );
+
+	NK2_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	NK2_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = info_handle_free(
+	          &info_handle,
+	          &error );
+
+	NK2_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	NK2_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = file_stream_close(
+	          notify_stream );
+
+	notify_stream = NULL;
+
+	NK2_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	(void) remove(
+	        "nk2_test_info_handle.nk2" );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( info_handle != NULL )
+	{
+		info_handle_free(
+		 &info_handle,
+		 NULL );
+	}
+	if( notify_stream != NULL )
+	{
+		file_stream_close(
+		 notify_stream );
+	}
+	return( 0 );
+}
+
+#if defined( __GNUC__ ) && !defined( LIBNK2_DLL_IMPORT ) && defined( HAVE_LOCAL_LIBCDATA )
+
+/* Tests the info_handle functions with a damaged input
+ * Returns 1 if successful or 0 if not
+ */
+int nk2_test_tools_info_handle_damaged_input(
+     void )
+{
+	uint64_t empty_input[ 64 ];
+
+	info_handle_t *info_handle    = NULL;
+	libcdata_array_t *items_array = NULL;
+	libcerror_error_t *error      = NULL;
+	libnk2_file_t *input          = NULL;
+	int result                    = 0;
+
+	/* Initialize test
+	 */
+	result = nk2_test_tools_info_handle_write_source_file();
+
+	NK2_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = info_handle_initialize(
+	          &info_handle,
+	          &error );
+
+	NK2_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	NK2_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test error case: signal abort of an input without an IO handle
+	 */
+	memory_set(
+	 empty_input,
+	 0,
+	 sizeof( empty_input ) );
+
+	input              = info_handle->input;
+	info_handle->input = (libnk2_file_t *) empty_input;
+
+	result = info_handle_signal_abort(
+	          info_handle,
+	          &error );
+
+	info_handle->input = input;
+
+	NK2_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	NK2_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = info_handle_open(
+	          info_handle,
+	          _SYSTEM_STRING( "nk2_test_info_handle.nk2" ),
+	          &error );
+
+	NK2_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	NK2_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test error case: the number of items cannot be retrieved
+	 */
+	items_array = ( (libnk2_internal_file_t *) info_handle->input )->items_array;
+
+	( (libnk2_internal_file_t *) info_handle->input )->items_array = NULL;
+
+	result = info_handle_file_fprint(
+	          info_handle,
+	          &error );
+
+	( (libnk2_internal_file_t *) info_handle->input )->items_array = items_array;
+
+	NK2_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	NK2_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+#if defined( HAVE_NK2_TEST_MEMORY )
+	/* Test error case: the input cannot be closed while freeing the info handle
+	 */
+	nk2_test_close_attempts_before_fail = 0;
+
+	result = info_handle_free(
+	          &info_handle,
+	          &error );
+
+	NK2_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	NK2_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	nk2_test_close_attempts_before_fail = -1;
+
+#endif /* defined( HAVE_NK2_TEST_MEMORY ) */
+
+	/* Clean up
+	 */
+	result = info_handle_free(
+	          &info_handle,
+	          &error );
+
+	NK2_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	NK2_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	(void) remove(
+	        "nk2_test_info_handle.nk2" );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( info_handle != NULL )
+	{
+		info_handle_free(
+		 &info_handle,
+		 NULL );
+	}
+	return( 0 );
+}
+
+#endif /* defined( __GNUC__ ) && !defined( LIBNK2_DLL_IMPORT ) && defined( HAVE_LOCAL_LIBCDATA ) */
+
 /* The main program
  */
 #if defined( HAVE_WIDE_SYSTEM_CHARACTER )
@@ -1007,6 +1555,22 @@ int main(
 	NK2_TEST_RUN(
 	 "info_handle_file_fprint",
 	 nk2_test_tools_info_handle_file_fprint );
+
+	NK2_TEST_RUN(
+	 "nk2input_determine_ascii_codepage_windows",
+	 nk2_test_nk2input_determine_ascii_codepage_windows );
+
+	NK2_TEST_RUN(
+	 "info_handle_source_file",
+	 nk2_test_tools_info_handle_source_file );
+
+#if defined( __GNUC__ ) && !defined( LIBNK2_DLL_IMPORT ) && defined( HAVE_LOCAL_LIBCDATA )
+
+	NK2_TEST_RUN(
+	 "info_handle_damaged_input",
+	 nk2_test_tools_info_handle_damaged_input );
+
+#endif /* defined( __GNUC__ ) && !defined( LIBNK2_DLL_IMPORT ) && defined( HAVE_LOCAL_LIBCDATA ) */
 
 	return( EXIT_SUCCESS );
 

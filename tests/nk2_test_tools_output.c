@@ -35,6 +35,7 @@
 
 #include "nk2_test_libcerror.h"
 #include "nk2_test_macros.h"
+#include "nk2_test_memory.h"
 #include "nk2_test_unused.h"
 
 #include "../nk2tools/nk2tools_output.h"
@@ -222,6 +223,57 @@ on_error:
 	return( 0 );
 }
 
+#if defined( HAVE_NK2_TEST_MEMORY )
+
+/* Tests the nk2tools_output_initialize function with setvbuf failing
+ * Returns 1 if successful or 0 if not
+ */
+int nk2_test_tools_output_initialize_failure(
+     void )
+{
+	libcerror_error_t *error = NULL;
+	int result               = 0;
+	int test_number          = 0;
+
+	/* Test error cases: setvbuf of stdout and of stderr failing
+	 */
+	for( test_number = 0;
+	     test_number < 2;
+	     test_number++ )
+	{
+		nk2_test_setvbuf_attempts_before_fail = test_number;
+
+		result = nk2tools_output_initialize(
+		          _IONBF,
+		          &error );
+
+		nk2_test_setvbuf_attempts_before_fail = -1;
+
+		NK2_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		NK2_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	return( 0 );
+}
+
+#endif /* defined( HAVE_NK2_TEST_MEMORY ) */
+
 /* The main program
  */
 #if defined( HAVE_WIDE_SYSTEM_CHARACTER )
@@ -252,6 +304,14 @@ int main(
 	NK2_TEST_RUN(
 	 "nk2tools_output_version_detailed_fprint",
 	 nk2_test_tools_output_version_detailed_fprint );
+
+#if defined( HAVE_NK2_TEST_MEMORY )
+
+	NK2_TEST_RUN(
+	 "nk2tools_output_initialize_failure",
+	 nk2_test_tools_output_initialize_failure );
+
+#endif /* defined( HAVE_NK2_TEST_MEMORY ) */
 
 	return( EXIT_SUCCESS );
 

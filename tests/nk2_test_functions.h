@@ -32,6 +32,35 @@
 extern "C" {
 #endif
 
+typedef struct nk2_test_failing_io_handle nk2_test_failing_io_handle_t;
+
+struct nk2_test_failing_io_handle
+{
+	/* The data
+	 */
+	const uint8_t *data;
+
+	/* The data size
+	 */
+	size_t data_size;
+
+	/* The current offset
+	 */
+	size_t data_offset;
+
+	/* Value to indicate the handle is open
+	 */
+	int is_open;
+
+	/* Value to indicate if the is open function should fail
+	 */
+	int fail_is_open;
+
+	/* Value to indicate if the close function should fail
+	 */
+	int fail_close;
+};
+
 int nk2_test_get_narrow_source(
      const system_character_t *source,
      char *narrow_string,
@@ -56,6 +85,11 @@ int nk2_test_open_file_io_handle(
 
 int nk2_test_close_file_io_handle(
      libbfio_handle_t **file_io_handle,
+     libcerror_error_t **error );
+
+int nk2_test_initialize_failing_file_io_handle(
+     libbfio_handle_t **file_io_handle,
+     nk2_test_failing_io_handle_t *io_handle,
      libcerror_error_t **error );
 
 #if defined( __cplusplus )
